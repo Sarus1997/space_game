@@ -52,7 +52,7 @@ Settings ยังมีตัวเลือก **Auto-Fire** สำหรั�
 
 ## ทดลองเล่น 
 
---> https://space-game-101.web.app/?utm_source=chatgpt.com
+--> https://space-game-101.web.app
 
 ## ภาพหน้าจอ
 
