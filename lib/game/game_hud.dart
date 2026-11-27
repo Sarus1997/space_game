@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../l10n.dart';
 import 'game_engine.dart';
+import 'game_save_data.dart';
 import 'game_types.dart';
 
 class GameHUD extends StatelessWidget {
@@ -15,6 +17,7 @@ class GameHUD extends StatelessWidget {
   final VoidCallback onTriggerNova;
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenHangar;
+  final VoidCallback onOpenRecords;
 
   const GameHUD({
     super.key,
@@ -29,10 +32,12 @@ class GameHUD extends StatelessWidget {
     required this.onTriggerNova,
     required this.onOpenSettings,
     required this.onOpenHangar,
+    required this.onOpenRecords,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final hpPct = (stats.hp / stats.maxHp).clamp(0.0, 1.0);
     final novaPct = (stats.nova / 100.0).clamp(0.0, 1.0);
     final novaReady = stats.nova >= 100;
@@ -58,19 +63,19 @@ class GameHUD extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       _StatCol(
-                        label: 'SCORE',
+                        label: l10n.score,
                         value: '${stats.score}',
                         color: const Color(0xFF60A5FA),
                       ),
                       const SizedBox(width: 12),
                       _StatCol(
-                        label: 'SPARKS',
+                        label: l10n.sparks,
                         value: '⚡${stats.sparks}',
                         color: const Color(0xFFFBBF24),
                       ),
                       const SizedBox(width: 12),
                       _StatCol(
-                        label: 'WAVE',
+                        label: l10n.wave,
                         value: '${stats.wave}',
                         color: const Color(0xFFF472B6),
                       ),
@@ -80,7 +85,7 @@ class GameHUD extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           _StatCol(
-                            label: 'COMBO',
+                            label: l10n.combo,
                             value: 'x${stats.combo}',
                             color: const Color(0xFFFBBF24),
                           ),
@@ -107,7 +112,7 @@ class GameHUD extends StatelessWidget {
                     children: [
                       _BarStat(
                         label:
-                            'HULL ${stats.hp}/${stats.maxHp}${stats.shield ? ' +SHD' : ''}',
+                            '${l10n.hull} ${stats.hp}/${stats.maxHp}${stats.shield ? ' +${l10n.shield}' : ''}',
                         value: hpPct,
                         color: hpPct > 0.35
                             ? const Color(0xFF34D399)
@@ -116,8 +121,8 @@ class GameHUD extends StatelessWidget {
                       const SizedBox(width: 10),
                       _BarStat(
                         label: novaReady
-                            ? 'NOVA READY'
-                            : 'NOVA ${stats.nova.floor()}%',
+                            ? l10n.novaReady
+                            : l10n.novaPercent(stats.nova.floor()),
                         value: novaPct,
                         color: novaReady
                             ? const Color(0xFFFBBF24)
@@ -135,7 +140,9 @@ class GameHUD extends StatelessWidget {
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Text(
-                            'RAPID ${stats.rapidTimer.toStringAsFixed(1)}s',
+                            l10n.rapidSeconds(
+                              stats.rapidTimer.toStringAsFixed(1),
+                            ),
                             style: const TextStyle(
                               fontSize: 9,
                               fontWeight: FontWeight.w800,
@@ -151,8 +158,8 @@ class GameHUD extends StatelessWidget {
                         const SizedBox(width: 6),
                         _MiniBtn(
                           label: status == GameStatus.paused
-                              ? 'Resume'
-                              : 'Pause',
+                              ? l10n.resume
+                              : l10n.pause,
                           onTap: onTogglePause,
                         ),
                       ],
@@ -187,8 +194,8 @@ class GameHUD extends StatelessWidget {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'DREADNOUGHT BOSS',
+                          Text(
+                            l10n.boss,
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
@@ -264,7 +271,7 @@ class GameHUD extends StatelessWidget {
                       child: Center(
                         child: Text(
                           dashReady
-                              ? 'DASH'
+                              ? l10n.dash
                               : stats.dashCooldown.toStringAsFixed(1),
                           style: TextStyle(
                             fontSize: 11,
@@ -308,7 +315,7 @@ class GameHUD extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'NOVA',
+                            l10n.nova,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
@@ -316,7 +323,7 @@ class GameHUD extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            novaReady ? 'BLAST!' : '${stats.nova.floor()}%',
+                            novaReady ? l10n.blast : '${stats.nova.floor()}%',
                             style: TextStyle(
                               fontSize: 10,
                               color: novaReady ? Colors.white : Colors.white54,
@@ -345,7 +352,7 @@ class GameHUD extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: const Color(0x4D60A5FA)),
                   ),
-                  child: _buildModalContent(),
+                  child: _buildModalContent(l10n),
                 ),
               ),
             ),
@@ -354,13 +361,13 @@ class GameHUD extends StatelessWidget {
     );
   }
 
-  Widget _buildModalContent() {
+  Widget _buildModalContent(AppStrings l10n) {
     if (status == GameStatus.idle) {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'SPARK // INTERCEPTOR',
+          Text(
+            l10n.appTitle,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 22,
@@ -370,8 +377,8 @@ class GameHUD extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'เลือกรูปแบบการควบคุมบนมือถือได้ในเมนู Settings • ปลดล็อกอัปเกรดยานใน Hangar',
+          Text(
+            l10n.idleHint,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, height: 1.4, color: Colors.white70),
           ),
@@ -390,7 +397,7 @@ class GameHUD extends StatelessWidget {
               const SizedBox(width: 16),
               if (stats.highScore > 0)
                 Text(
-                  'RECORD: ${stats.highScore}',
+                  '${l10n.record}: ${stats.highScore}',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
@@ -405,10 +412,15 @@ class GameHUD extends StatelessWidget {
             spacing: 10,
             runSpacing: 10,
             children: [
-              _PrimaryBtn(label: 'LAUNCH MISSION', onTap: onStart),
+              _PrimaryBtn(label: l10n.launchMission, onTap: onStart),
               _MiniBtn(
-                label: 'HANGAR UPGRADES',
+                label: l10n.hangarUpgrades,
                 onTap: onOpenHangar,
+                large: true,
+              ),
+              _MiniBtn(
+                label: l10n.localRecords,
+                onTap: onOpenRecords,
                 large: true,
               ),
               _IconMiniBtn(
@@ -426,8 +438,8 @@ class GameHUD extends StatelessWidget {
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'SYSTEM PAUSED',
+          Text(
+            l10n.systemPaused,
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
@@ -440,10 +452,14 @@ class GameHUD extends StatelessWidget {
             spacing: 10,
             runSpacing: 10,
             children: [
-              _PrimaryBtn(label: 'RESUME', onTap: onTogglePause),
-              _MiniBtn(label: 'SETTINGS', onTap: onOpenSettings, large: true),
+              _PrimaryBtn(label: l10n.resume, onTap: onTogglePause),
               _MiniBtn(
-                label: 'MAIN MENU',
+                label: l10n.settings,
+                onTap: onOpenSettings,
+                large: true,
+              ),
+              _MiniBtn(
+                label: l10n.mainMenu,
                 onTap: onExit,
                 danger: true,
                 large: true,
@@ -458,8 +474,8 @@ class GameHUD extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Text(
-          'HULL BREACHED',
+        Text(
+          l10n.hullBreached,
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.bold,
@@ -468,7 +484,7 @@ class GameHUD extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          'Sector: ${stats.sector.name.toUpperCase()} • Wave ${stats.wave}\nคะแนนรวม: ${stats.score} | สะสมได้ ⚡${stats.sparks} Sparks',
+          '${l10n.sector}: ${stats.sector.name.toUpperCase()} • ${l10n.wave} ${stats.wave}\n${l10n.gameOverSummary(stats.wave, stats.score, stats.sparks)}',
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 13,
@@ -482,10 +498,10 @@ class GameHUD extends StatelessWidget {
           spacing: 10,
           runSpacing: 10,
           children: [
-            _PrimaryBtn(label: 'PLAY AGAIN', onTap: onStart),
-            _MiniBtn(label: 'HANGAR', onTap: onOpenHangar, large: true),
+            _PrimaryBtn(label: l10n.playAgain, onTap: onStart),
+            _MiniBtn(label: l10n.hangar, onTap: onOpenHangar, large: true),
             _MiniBtn(
-              label: 'MAIN MENU',
+              label: l10n.mainMenu,
               onTap: onExit,
               danger: true,
               large: true,
@@ -501,11 +517,13 @@ class GameHUD extends StatelessWidget {
 class GameSettingsDialog extends StatefulWidget {
   final GameInput input;
   final VoidCallback onChanged;
+  final ValueChanged<AppLanguage>? onLanguageChanged;
 
   const GameSettingsDialog({
     super.key,
     required this.input,
     required this.onChanged,
+    this.onLanguageChanged,
   });
 
   @override
@@ -516,14 +534,16 @@ class _GameSettingsDialogState extends State<GameSettingsDialog> {
   @override
   Widget build(BuildContext context) {
     final input = widget.input;
+    final l10n = context.l10n;
+    final languageController = LanguageScope.of(context);
     return AlertDialog(
       backgroundColor: const Color(0xF2080D1A),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: const BorderSide(color: Color(0x5960A5FA)),
       ),
-      title: const Text(
-        'CONTROL SETTINGS',
+      title: Text(
+        l10n.controlSettings,
         style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.bold,
@@ -537,14 +557,14 @@ class _GameSettingsDialogState extends State<GameSettingsDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'รูปแบบการบังคับบนมือถือ (Mobile Scheme)',
+              Text(
+                l10n.mobileScheme,
                 style: TextStyle(fontSize: 12, color: Colors.white70),
               ),
               const SizedBox(height: 8),
               _RadioOption(
-                title: 'Floating Joystick',
-                subtitle: 'จอยสติ๊กลอยตามนิ้วฝั่งซ้าย + เล็งยิงฝั่งขวา',
+                title: l10n.floatingJoystick,
+                subtitle: l10n.floatingJoystickDesc,
                 selected:
                     input.controlScheme == TouchControlScheme.floatingJoystick,
                 onTap: () => setState(() {
@@ -553,8 +573,8 @@ class _GameSettingsDialogState extends State<GameSettingsDialog> {
                 }),
               ),
               _RadioOption(
-                title: 'Virtual D-Pad & Buttons',
-                subtitle: 'แสดงปุ่มกากบาท D-Pad ฝั่งซ้าย และปุ่มกดยิงฝั่งขวา',
+                title: l10n.virtualDpad,
+                subtitle: l10n.virtualDpadDesc,
                 selected: input.controlScheme == TouchControlScheme.virtualDpad,
                 onTap: () => setState(() {
                   input.controlScheme = TouchControlScheme.virtualDpad;
@@ -562,8 +582,8 @@ class _GameSettingsDialogState extends State<GameSettingsDialog> {
                 }),
               ),
               _RadioOption(
-                title: 'Direct Drag (สไตล์ Sky Force)',
-                subtitle: 'ลากยานตามนิ้ว ยิงอัตโนมัติ เล่นมือเดียวสะดวกสุด',
+                title: l10n.directDrag,
+                subtitle: l10n.directDragDesc,
                 selected: input.controlScheme == TouchControlScheme.directDrag,
                 onTap: () => setState(() {
                   input.controlScheme = TouchControlScheme.directDrag;
@@ -571,14 +591,37 @@ class _GameSettingsDialogState extends State<GameSettingsDialog> {
                 }),
               ),
               const Divider(color: Colors.white24, height: 24),
+              Text(
+                l10n.languageLabel,
+                style: const TextStyle(fontSize: 12, color: Colors.white70),
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<AppLanguage>(
+                segments: AppLanguage.values
+                    .map(
+                      (language) => ButtonSegment<AppLanguage>(
+                        value: language,
+                        label: Text(language.nativeLabel),
+                      ),
+                    )
+                    .toList(),
+                selected: {languageController.language},
+                onSelectionChanged: (selection) {
+                  final language = selection.first;
+                  widget.onLanguageChanged?.call(language);
+                  setState(() {});
+                },
+                showSelectedIcon: false,
+              ),
+              const Divider(color: Colors.white24, height: 24),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  'Auto-Fire (ยิงอัตโนมัติ)',
+                title: Text(
+                  l10n.autoFire,
                   style: TextStyle(fontSize: 13, color: Colors.white),
                 ),
-                subtitle: const Text(
-                  'ยิงเมื่อมีศัตรูในจอ ช่วยลดอาการเมื่อยนิ้ว',
+                subtitle: Text(
+                  l10n.autoFireDesc,
                   style: TextStyle(fontSize: 11, color: Colors.white54),
                 ),
                 value: input.autoFire,
@@ -590,12 +633,12 @@ class _GameSettingsDialogState extends State<GameSettingsDialog> {
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  'Auto-Assist Aim (ช่วยเล็งเป้า)',
+                title: Text(
+                  l10n.autoAssist,
                   style: TextStyle(fontSize: 13, color: Colors.white),
                 ),
-                subtitle: const Text(
-                  'หันหัวยานไปทางเป้าหมายที่ใกล้ที่สุดอัตโนมัติ',
+                subtitle: Text(
+                  l10n.autoAssistDesc,
                   style: TextStyle(fontSize: 11, color: Colors.white54),
                 ),
                 value: input.autoAssist,
@@ -612,9 +655,9 @@ class _GameSettingsDialogState extends State<GameSettingsDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text(
-            'CLOSE',
-            style: TextStyle(color: Color(0xFF60A5FA)),
+          child: Text(
+            l10n.close,
+            style: const TextStyle(color: Color(0xFF60A5FA)),
           ),
         ),
       ],
@@ -726,6 +769,7 @@ class _HangarDialogState extends State<HangarDialog> {
   Widget build(BuildContext context) {
     final engine = widget.engine;
     final up = engine.upgrades;
+    final l10n = context.l10n;
 
     return AlertDialog(
       backgroundColor: const Color(0xF2080D1A),
@@ -736,8 +780,8 @@ class _HangarDialogState extends State<HangarDialog> {
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
-            'HANGAR UPGRADES',
+          Text(
+            l10n.hangarUpgrades,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
@@ -760,35 +804,34 @@ class _HangarDialogState extends State<HangarDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             _UpgradeTile(
-              title: 'HULL ARMOR (MAX HP)',
-              desc: 'เพิ่มเลือดสูงสุด +1 (ปัจจุบัน: ${5 + up.maxHpBonus})',
+              title: l10n.hullArmor,
+              desc: l10n.hullArmorDesc(5 + up.maxHpBonus),
               level: up.hullLevel,
               cost: up.costFor(up.hullLevel),
               canBuy: engine.sparks >= up.costFor(up.hullLevel),
               onBuy: () => _buyUpgrade('hull'),
             ),
             _UpgradeTile(
-              title: 'THRUSTER CHARGER (DASH CD)',
-              desc:
-                  'ลดคูลดาวน์สกิลพุ่งหลบ (ปัจจุบัน: ${engine.maxDashCooldown.toStringAsFixed(2)}s)',
+              title: l10n.thrusterCharger,
+              desc: l10n.thrusterDesc(
+                engine.maxDashCooldown.toStringAsFixed(2),
+              ),
               level: up.dashLevel,
               cost: up.costFor(up.dashLevel),
               canBuy: engine.sparks >= up.costFor(up.dashLevel),
               onBuy: () => _buyUpgrade('dash'),
             ),
             _UpgradeTile(
-              title: 'TRACTOR MAGNET (ITEM VACUUM)',
-              desc:
-                  'ขยายรัศมีดูด Sparks และไอเทม (ปัจจุบัน: ${up.magnetRadius.toInt()}px)',
+              title: l10n.tractorMagnet,
+              desc: l10n.magnetDesc(up.magnetRadius.toInt()),
               level: up.magnetLevel,
               cost: up.costFor(up.magnetLevel),
               canBuy: engine.sparks >= up.costFor(up.magnetLevel),
               onBuy: () => _buyUpgrade('magnet'),
             ),
             _UpgradeTile(
-              title: 'RAPID MATRIX (RAPID TIME)',
-              desc:
-                  'เพิ่มระยะเวลาบัฟยิงรัว (ปัจจุบัน: +${up.rapidDurationBonus.toStringAsFixed(1)}s)',
+              title: l10n.rapidMatrix,
+              desc: l10n.rapidDesc(up.rapidDurationBonus.toStringAsFixed(1)),
               level: up.rapidLevel,
               cost: up.costFor(up.rapidLevel),
               canBuy: engine.sparks >= up.costFor(up.rapidLevel),
@@ -800,9 +843,182 @@ class _HangarDialogState extends State<HangarDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('CLOSE', style: TextStyle(color: Colors.white70)),
+          child: Text(
+            l10n.close,
+            style: const TextStyle(color: Colors.white70),
+          ),
         ),
       ],
+    );
+  }
+}
+
+class GameRecordsDialog extends StatelessWidget {
+  const GameRecordsDialog({super.key, required this.data});
+
+  final GameSaveData data;
+
+  static const _achievementIds = [
+    'first_run',
+    'wave_5',
+    'wave_10',
+    'score_5000',
+    'kills_100',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final contentHeight = (MediaQuery.of(context).size.height * 0.55).clamp(
+      240.0,
+      460.0,
+    );
+    return AlertDialog(
+      backgroundColor: const Color(0xF2080D1A),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: Color(0x5960A5FA)),
+      ),
+      title: Text(
+        l10n.localRecords,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+          color: Color(0xFF60A5FA),
+        ),
+      ),
+      content: SizedBox(
+        width: 420,
+        height: contentHeight,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _sectionTitle(l10n.statistics),
+              _statRow(l10n.gamesPlayed, data.completedRuns),
+              _statRow(l10n.highestWave, data.highestWave),
+              _statRow(l10n.enemiesDefeated, data.totalKills),
+              _statRow(l10n.totalScore, data.totalScore),
+              _statRow(l10n.sparksEarned, data.totalSparksEarned),
+              const SizedBox(height: 12),
+              _sectionTitle(l10n.topScores),
+              if (data.topScores.isEmpty)
+                _emptyMessage(l10n.noRuns)
+              else
+                ...data.topScores.asMap().entries.map(
+                  (entry) => _runTile(entry.key + 1, entry.value, l10n),
+                ),
+              const SizedBox(height: 12),
+              _sectionTitle(l10n.recentRuns),
+              if (data.recentRuns.isEmpty)
+                _emptyMessage(l10n.noRuns)
+              else
+                ...data.recentRuns.asMap().entries.map(
+                  (entry) => _runTile(entry.key + 1, entry.value, l10n),
+                ),
+              const SizedBox(height: 12),
+              _sectionTitle(l10n.achievements),
+              ..._achievementIds.map((id) {
+                final unlocked = data.achievements.contains(id);
+                return ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    unlocked ? Icons.emoji_events : Icons.lock_outline,
+                    color: unlocked ? const Color(0xFFFBBF24) : Colors.white38,
+                  ),
+                  title: Text(
+                    l10n.achievementName(id),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: unlocked ? Colors.white : Colors.white54,
+                    ),
+                  ),
+                  subtitle: Text(
+                    unlocked
+                        ? l10n.achievementDescription(id)
+                        : '${l10n.achievementDescription(id)} • ${l10n.locked}',
+                    style: const TextStyle(fontSize: 10, color: Colors.white54),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.close),
+        ),
+      ],
+    );
+  }
+
+  Widget _sectionTitle(String title) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(
+      title,
+      style: const TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.bold,
+        color: Color(0xFF60A5FA),
+      ),
+    ),
+  );
+
+  Widget _statRow(String label, int value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, color: Colors.white70),
+        ),
+        Text(
+          '$value',
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _emptyMessage(String message) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Text(
+      message,
+      style: const TextStyle(fontSize: 11, color: Colors.white54),
+    ),
+  );
+
+  Widget _runTile(int rank, GameRunRecord run, AppStrings l10n) {
+    final date = run.playedAt.toLocal();
+    final dateLabel =
+        '${date.day}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      leading: Text(
+        '#$rank',
+        style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.bold,
+          color: Color(0xFFFBBF24),
+        ),
+      ),
+      title: Text(
+        '${l10n.score}: ${run.score}  •  ${l10n.wave} ${run.wave}',
+        style: const TextStyle(fontSize: 11, color: Colors.white),
+      ),
+      subtitle: Text(
+        '$dateLabel  •  ${l10n.enemiesDefeated}: ${run.kills}  •  ⚡${run.sparksEarned}',
+        style: const TextStyle(fontSize: 9, color: Colors.white54),
+      ),
     );
   }
 }

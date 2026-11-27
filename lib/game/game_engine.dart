@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/services.dart';
 
+import '../l10n.dart';
 import 'game_types.dart';
 
 class GameEngine {
@@ -46,6 +47,8 @@ class GameEngine {
   int score = 0;
   int highScore = 0;
   int sparks = 0; // สกุลเงินสะสมสำหรับอัปเกรดยาน
+  int sparksEarnedThisRun = 0;
+  int killsThisRun = 0;
   int wave = 1;
   int combo = 1;
   double comboTimer = 0;
@@ -143,6 +146,8 @@ class GameEngine {
     floatingTexts.clear();
 
     score = 0;
+    sparksEarnedThisRun = 0;
+    killsThisRun = 0;
     wave = 1;
     _updateSector();
     combo = 1;
@@ -156,7 +161,7 @@ class GameEngine {
     glitch = 0;
     shake = 0;
     damageFlash = 0;
-    waveBannerText = 'SECTOR 01: NEBULA // ENGAGE';
+    waveBannerText = AppStrings.current.engage;
     waveBannerTimer = 2.2;
   }
 
@@ -288,11 +293,17 @@ class GameEngine {
         if (e.kind == EnemyKind.boss) {
           e.hp = max(1, e.hp - 16);
           _spawnBurst(e.x, e.y, count: 30, ringSize: 110, ringHue: hueYellow);
-          _addFloatingText(e.x, e.y - 24, 'NOVA HIT!', hueYellow);
+          _addFloatingText(
+            e.x,
+            e.y - 24,
+            AppStrings.current.novaHit,
+            hueYellow,
+          );
         } else {
           _spawnBurst(e.x, e.y, count: 34, ringSize: 120, ringHue: e.hue);
           _dropSparks(e.x, e.y, 4);
           score += 120 * combo;
+          killsThisRun += 1;
           enemies.removeAt(i);
         }
       }
@@ -441,8 +452,7 @@ class GameEngine {
           strafeDir: 1,
         ),
       );
-      waveBannerText =
-          'WARNING // DREADNOUGHT BOSS (WAVE ${wave.toString().padLeft(2, '0')})';
+      waveBannerText = AppStrings.current.warningBoss(wave);
       waveBannerTimer = 2.8;
       return;
     }
@@ -569,6 +579,7 @@ class GameEngine {
     double y, {
     bool advanceWave = true,
   }) {
+    killsThisRun += 1;
     comboTimer = comboDuration;
     final gained = basePts * combo;
     score += gained;
@@ -601,9 +612,12 @@ class GameEngine {
 
         if (wave % 5 != 0) {
           final sectorName = switch (currentSector) {
-            SectorType.nebula => 'NEBULA VOID',
-            SectorType.plasmaStorm => 'PLASMA STORM',
-            SectorType.cyberMinefield => 'CYBER MINEFIELD',
+            SectorType.nebula =>
+              AppStrings.current.isThai ? 'ช่องว่างเนบิวลา' : 'NEBULA VOID',
+            SectorType.plasmaStorm =>
+              AppStrings.current.isThai ? 'พายุพลาสมา' : 'PLASMA STORM',
+            SectorType.cyberMinefield =>
+              AppStrings.current.isThai ? 'สนามทุ่นไซเบอร์' : 'CYBER MINEFIELD',
           };
           waveBannerText =
               'WAVE ${wave.toString().padLeft(2, '0')} // $sectorName';
@@ -630,7 +644,12 @@ class GameEngine {
         ringHue: hueGreen,
         speedScale: 0.85,
       );
-      _addFloatingText(player.x, player.y - 20, 'SHIELD BROKEN!', hueGreen);
+      _addFloatingText(
+        player.x,
+        player.y - 20,
+        AppStrings.current.shieldBroken,
+        hueGreen,
+      );
       HapticFeedback.mediumImpact();
       return;
     }
@@ -1161,8 +1180,7 @@ class GameEngine {
               wave += 1;
               waveKills = 0;
               _updateSector();
-              waveBannerText =
-                  'BOSS DEFEATED // ADVANCING TO WAVE ${wave.toString().padLeft(2, '0')}';
+              waveBannerText = AppStrings.current.bossDefeated(wave);
               waveBannerTimer = 2.6;
             } else {
               _maybeDropPowerUp(e.x, e.y);
@@ -1212,6 +1230,7 @@ class GameEngine {
 
       if (d < player.radius + 14) {
         sparks += o.value;
+        sparksEarnedThisRun += o.value;
         _addFloatingText(o.x, o.y - 8, '+1 SPARK', hueYellow);
         sparkOrbs.removeAt(i);
         continue;
@@ -1247,7 +1266,7 @@ class GameEngine {
             hue = hueGreen;
           case PowerUpType.rapid:
             player.rapidTimer = 7.5 + upgrades.rapidDurationBonus;
-            label = 'RAPID FIRE!';
+            label = AppStrings.current.rapidFire;
             hue = hueYellow;
           case PowerUpType.nova:
             player.nova = min(100, player.nova + 40);
@@ -1255,7 +1274,7 @@ class GameEngine {
             hue = huePink;
           case PowerUpType.shield:
             player.shield = true;
-            label = 'SHIELD ONLINE';
+            label = AppStrings.current.shieldOnline;
             hue = hueBlue;
         }
         _spawnBurst(

@@ -5,13 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n.dart';
 import 'game_engine.dart';
 import 'game_hud.dart';
 import 'game_painter.dart';
+import 'game_save_data.dart';
 import 'game_types.dart';
 
 class SpaceGameScreen extends StatefulWidget {
-  const SpaceGameScreen({super.key});
+  const SpaceGameScreen({super.key, this.onLanguageChanged});
+
+  final ValueChanged<AppLanguage>? onLanguageChanged;
 
   @override
   State<SpaceGameScreen> createState() => _SpaceGameScreenState();
@@ -21,9 +25,12 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final GameEngine _engine = GameEngine();
   final GameInput _input = GameInput();
+  final GameSaveRepository _saveRepository = GameSaveRepository();
+  GameSaveData _saveData = GameSaveData();
   final Set<LogicalKeyboardKey> _keys = {};
 
   late final Ticker _ticker;
+  Future<void> _saveQueue = Future<void>.value();
   Duration? _lastElapsed;
   int _repaintTick = 0;
   double _hudSyncTimer = 0;
@@ -32,12 +39,16 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
   int? _movementPointerId;
   int? _aimPointerId;
   bool _mouseDown = false;
+  bool _saveLoaded = false;
+  bool _runRecorded = false;
+  Object? _loadError;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _ticker = createTicker(_onTick)..start();
+    _loadSavedGame();
   }
 
   @override
@@ -56,6 +67,7 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
       setState(() {
         _engine.status = GameStatus.paused;
       });
+      _saveProgress();
     }
   }
 
@@ -117,6 +129,10 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
 
     final prevStatus = _engine.status;
     _engine.update(dt, _input);
+    if (prevStatus != GameStatus.gameover &&
+        _engine.status == GameStatus.gameover) {
+      _recordCompletedRun();
+    }
 
     _hudSyncTimer -= dt;
     if (_hudSyncTimer <= 0 || prevStatus != _engine.status) {
@@ -280,6 +296,7 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
   void _startGame() {
     _clearInputs();
     setState(() {
+      _runRecorded = false;
       _engine.startGame();
       _stats = _engine.getStats();
     });
@@ -291,13 +308,16 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
       _engine.exitToMenu();
       _stats = _engine.getStats();
     });
+    _saveProgress();
   }
 
   void _togglePause() {
     _clearInputs();
+    final wasPlaying = _engine.status == GameStatus.playing;
     setState(() {
       _engine.togglePause();
     });
+    if (wasPlaying) _saveProgress();
   }
 
   void _triggerDash() {
@@ -315,8 +335,14 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
   void _openSettings() {
     showDialog(
       context: context,
-      builder: (_) =>
-          GameSettingsDialog(input: _input, onChanged: () => setState(() {})),
+      builder: (_) => GameSettingsDialog(
+        input: _input,
+        onChanged: () {
+          setState(() {});
+          _saveProgress();
+        },
+        onLanguageChanged: widget.onLanguageChanged,
+      ),
     );
   }
 
@@ -325,13 +351,120 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
       context: context,
       builder: (_) => HangarDialog(
         engine: _engine,
-        onUpgraded: () => setState(() => _stats = _engine.getStats()),
+        onUpgraded: () {
+          setState(() => _stats = _engine.getStats());
+          _saveProgress();
+        },
+      ),
+    );
+  }
+
+  void _openRecords() {
+    showDialog(
+      context: context,
+      builder: (_) => GameRecordsDialog(data: _saveData),
+    );
+  }
+
+  Future<void> _loadSavedGame() async {
+    try {
+      final data = await _saveRepository.load();
+      if (!mounted) return;
+      setState(() {
+        _saveData = data;
+        _engine.highScore = data.highScore;
+        _engine.sparks = data.sparks;
+        _engine.upgrades.hullLevel = data.hullLevel;
+        _engine.upgrades.dashLevel = data.dashLevel;
+        _engine.upgrades.magnetLevel = data.magnetLevel;
+        _engine.upgrades.rapidLevel = data.rapidLevel;
+        _input.controlScheme = data.controlScheme;
+        _input.autoFire = data.autoFire;
+        _input.autoAssist = data.autoAssist;
+        _stats = _engine.getStats();
+        _saveLoaded = true;
+        _loadError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _loadError = error);
+    }
+  }
+
+  void _recordCompletedRun() {
+    if (_runRecorded) return;
+    _runRecorded = true;
+    _saveData.recordRun(
+      GameRunRecord(
+        score: _engine.score,
+        wave: _engine.wave,
+        kills: _engine.killsThisRun,
+        sparksEarned: _engine.sparksEarnedThisRun,
+        playedAt: DateTime.now(),
+      ),
+    );
+    _saveProgress();
+  }
+
+  Future<void> _saveProgress() async {
+    if (!_saveLoaded) return;
+    _saveData
+      ..highScore = _engine.highScore
+      ..sparks = _engine.sparks
+      ..hullLevel = _engine.upgrades.hullLevel
+      ..dashLevel = _engine.upgrades.dashLevel
+      ..magnetLevel = _engine.upgrades.magnetLevel
+      ..rapidLevel = _engine.upgrades.rapidLevel
+      ..controlScheme = _input.controlScheme
+      ..autoFire = _input.autoFire
+      ..autoAssist = _input.autoAssist;
+
+    final snapshot = GameSaveData.decode(_saveData.encode());
+    final save = _saveQueue.then<void>(
+      (_) => _saveRepository.save(snapshot),
+      onError: (Object _) => _saveRepository.save(snapshot),
+    );
+    _saveQueue = save;
+    try {
+      await save;
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to save game data: $error')),
+      );
+    }
+  }
+
+  Widget _buildLoadingScreen() {
+    final l10n = context.l10n;
+    return Scaffold(
+      backgroundColor: const Color(0xFF050812),
+      body: Center(
+        child: _loadError == null
+            ? const CircularProgressIndicator()
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '${l10n.savedDataLoadError}: $_loadError',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: _loadSavedGame,
+                    child: Text(l10n.retry),
+                  ),
+                ],
+              ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_saveLoaded) return _buildLoadingScreen();
+
     return Scaffold(
       backgroundColor: const Color(0xFF050812),
       body: Focus(
@@ -370,6 +503,7 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
                   onTriggerNova: _triggerNova,
                   onOpenSettings: _openSettings,
                   onOpenHangar: _openHangar,
+                  onOpenRecords: _openRecords,
                 ),
               ],
             );
