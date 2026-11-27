@@ -125,7 +125,7 @@ class AppStrings {
   String get tutorialAim => isThai
       ? 'เล็ง: เมาส์ • คลิกค้างเพื่อยิง'
       : 'Aim with the mouse • Hold click to fire';
-  String get tutorialDash => isThai ? 'Shift: พุ่งหลบ' : 'Shift: dash to dodge';
+  String get tutorialDash => isThai ? 'E: พุ่งหลบ' : 'E: dash to dodge';
   String get tutorialNova => isThai
       ? 'Space: ใช้ Nova เมื่อชาร์จเต็ม'
       : 'Space: unleash Nova when fully charged';

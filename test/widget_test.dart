@@ -71,6 +71,34 @@ void main() {
     expect(engine.player.x, lessThan(engine.width - engine.player.radius - 1));
   });
 
+  testWidgets('E triggers dash and Shift does not', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const SpaceGameApp());
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('LAUNCH MISSION'));
+    await tester.pump();
+    await tester.tap(find.text('GOT IT — START'));
+    await tester.pump();
+
+    final customPaint = tester.widget<CustomPaint>(
+      find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter is GamePainter,
+      ),
+    );
+    final engine = (customPaint.painter as GamePainter).engine;
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    expect(engine.player.dashCooldown, 0);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyE);
+    expect(engine.player.dashCooldown, greaterThan(0));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyE);
+  });
+
   testWidgets('changing the language to Thai keeps settings dialog localized', (
     WidgetTester tester,
   ) async {

@@ -278,8 +278,7 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
     final key = event.logicalKey;
     if (event is KeyDownEvent) {
       _keys.add(key);
-      if (key == LogicalKeyboardKey.shiftLeft ||
-          key == LogicalKeyboardKey.shiftRight) {
+      if (key == LogicalKeyboardKey.keyE) {
         _engine.triggerDash();
         setState(() => _stats = _engine.getStats());
         return KeyEventResult.handled;
