@@ -50,6 +50,10 @@ Settings ยังมีตัวเลือก **Auto-Fire** สำหรั�
 - Power-up ที่พบระหว่างเล่น ได้แก่ **Heal**, **Rapid Fire**, **Nova** และ **Shield**
 - Sparks ที่เก็บได้ใช้ซื้อการอัปเกรด 4 ประเภทใน **Hangar**: เพิ่มพลังชีวิตสูงสุด, ลดคูลดาวน์ Dash, เพิ่มระยะดูด Sparks/ไอเทม และเพิ่มระยะเวลาของ Rapid Fire
 
+## ทดลองเล่น 
+
+--> https://space-game-101.web.app/?utm_source=chatgpt.com
+
 ## ภาพหน้าจอ
 
 <p align="center">
