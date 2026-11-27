@@ -54,6 +54,18 @@ class GameEngine {
   double comboTimer = 0;
   int waveKills = 0;
   int bossSpawnedWave = 0;
+  RunMissionType missionType = RunMissionType.defeatEnemies;
+  int missionProgress = 0;
+  int missionTarget = 0;
+  int missionReward = 75;
+  bool missionCompleted = false;
+  double _missionElapsed = 0;
+  final List<RunPerkType> perkChoices = [];
+  final List<RunPerkType> activePerks = [];
+  final Map<RunPerkType, int> _perkLevels = {};
+  double _runFireRateMultiplier = 1;
+  double _runMovementMultiplier = 1;
+  double _runNovaMultiplier = 1;
 
   SectorType currentSector = SectorType.nebula;
 
@@ -154,6 +166,23 @@ class GameEngine {
     comboTimer = 0;
     waveKills = 0;
     bossSpawnedWave = 0;
+    missionType =
+        RunMissionType.values[_rng.nextInt(RunMissionType.values.length)];
+    missionTarget = switch (missionType) {
+      RunMissionType.defeatEnemies => 25,
+      RunMissionType.reachWave => 4,
+      RunMissionType.survive => 60,
+    };
+    missionProgress = missionType == RunMissionType.reachWave ? wave : 0;
+    missionReward = 75;
+    missionCompleted = false;
+    _missionElapsed = 0;
+    perkChoices.clear();
+    activePerks.clear();
+    _perkLevels.clear();
+    _runFireRateMultiplier = 1;
+    _runMovementMultiplier = 1;
+    _runNovaMultiplier = 1;
     fireCooldown = 0;
     asteroidTimer = 0.5;
     enemyTimer = 2.5;
@@ -175,9 +204,69 @@ class GameEngine {
     }
   }
 
-  void startGame() {
+  void startGame({bool showTutorial = false}) {
     reset();
+    status = showTutorial ? GameStatus.tutorial : GameStatus.playing;
+  }
+
+  bool choosePerk(RunPerkType perk) {
+    if (status != GameStatus.choosingPerk || !perkChoices.contains(perk)) {
+      return false;
+    }
+
+    switch (perk) {
+      case RunPerkType.reinforcedHull:
+        player.maxHp += 1;
+        player.hp = min(player.maxHp, player.hp + 1);
+      case RunPerkType.rapidTrigger:
+        _runFireRateMultiplier *= 0.85;
+      case RunPerkType.thrusterDrive:
+        _runMovementMultiplier *= 1.2;
+      case RunPerkType.novaCircuit:
+        _runNovaMultiplier *= 1.25;
+    }
+
+    activePerks.add(perk);
+    _perkLevels.update(perk, (level) => level + 1, ifAbsent: () => 1);
+    perkChoices.clear();
     status = GameStatus.playing;
+    return true;
+  }
+
+  int perkLevel(RunPerkType perk) => _perkLevels[perk] ?? 0;
+
+  void _offerPerkChoice() {
+    final available =
+        RunPerkType.values.where((perk) => perkLevel(perk) < 3).toList()
+          ..shuffle(_rng);
+    perkChoices
+      ..clear()
+      ..addAll(available.take(3));
+    if (perkChoices.isNotEmpty) status = GameStatus.choosingPerk;
+  }
+
+  void _completeMission() {
+    if (missionCompleted) return;
+    missionCompleted = true;
+    missionProgress = missionTarget;
+    sparks += missionReward;
+    sparksEarnedThisRun += missionReward;
+    waveBannerText = AppStrings.current.missionCompleted(missionReward);
+    waveBannerTimer = 2.8;
+    _addFloatingText(
+      player.x,
+      player.y - 24,
+      AppStrings.current.missionSparkReward(missionReward),
+      hueYellow,
+    );
+  }
+
+  void _onWaveAdvanced() {
+    if (missionType == RunMissionType.reachWave) {
+      missionProgress = wave.clamp(0, missionTarget);
+      if (missionProgress >= missionTarget) _completeMission();
+    }
+    if (wave % 3 == 0) _offerPerkChoice();
   }
 
   void togglePause() {
@@ -580,6 +669,10 @@ class GameEngine {
     bool advanceWave = true,
   }) {
     killsThisRun += 1;
+    if (missionType == RunMissionType.defeatEnemies && !missionCompleted) {
+      missionProgress = min(killsThisRun, missionTarget);
+      if (missionProgress >= missionTarget) _completeMission();
+    }
     comboTimer = comboDuration;
     final gained = basePts * combo;
     score += gained;
@@ -590,7 +683,7 @@ class GameEngine {
       hueYellow,
     );
     combo = min(10, combo + 1);
-    player.nova = min(100, player.nova + 9);
+    player.nova = min(100, player.nova + 9 * _runNovaMultiplier);
 
     if (advanceWave) {
       waveKills += 1;
@@ -623,6 +716,7 @@ class GameEngine {
               'WAVE ${wave.toString().padLeft(2, '0')} // $sectorName';
           waveBannerTimer = 2.2;
         }
+        _onWaveAdvanced();
       }
     }
 
@@ -710,6 +804,12 @@ class GameEngine {
       if (comboTimer <= 0) combo = 1;
     }
 
+    if (missionType == RunMissionType.survive && !missionCompleted) {
+      _missionElapsed += dt;
+      missionProgress = min(_missionElapsed.floor(), missionTarget);
+      if (missionProgress >= missionTarget) _completeMission();
+    }
+
     // Stars scrolling
     for (final s in stars) {
       s.y += (38 * s.z - player.vy * 0.04 * s.z) * dt;
@@ -726,7 +826,7 @@ class GameEngine {
     }
 
     // Player movement
-    const accel = 1450.0;
+    final accel = 1450.0 * _runMovementMultiplier;
     final moveMag = hypot(input.moveX, input.moveY);
     if (moveMag > 0.05) {
       final norm = moveMag > 1 ? 1 / moveMag : 1.0;
@@ -784,7 +884,7 @@ class GameEngine {
     fireCooldown -= dt;
     if (shouldFire && fireCooldown <= 0) {
       final isRapid = player.rapidTimer > 0;
-      fireCooldown = isRapid ? 0.075 : 0.14;
+      fireCooldown = (isRapid ? 0.075 : 0.14) * _runFireRateMultiplier;
       const speed = 1100.0;
       final spread = isRapid ? _rand(-0.06, 0.06) : _rand(-0.02, 0.02);
       final a = player.angle + spread;
@@ -1182,6 +1282,7 @@ class GameEngine {
               _updateSector();
               waveBannerText = AppStrings.current.bossDefeated(wave);
               waveBannerTimer = 2.6;
+              _onWaveAdvanced();
             } else {
               _maybeDropPowerUp(e.x, e.y);
               final pts = switch (e.kind) {

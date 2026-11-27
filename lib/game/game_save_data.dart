@@ -53,6 +53,7 @@ class GameSaveData {
     this.controlScheme = TouchControlScheme.floatingJoystick,
     this.autoFire = true,
     this.autoAssist = true,
+    this.hasSeenTutorial = false,
     this.completedRuns = 0,
     this.totalScore = 0,
     this.totalKills = 0,
@@ -77,6 +78,7 @@ class GameSaveData {
   TouchControlScheme controlScheme;
   bool autoFire;
   bool autoAssist;
+  bool hasSeenTutorial;
   int completedRuns;
   int totalScore;
   int totalKills;
@@ -123,6 +125,7 @@ class GameSaveData {
     'controlScheme': controlScheme.name,
     'autoFire': autoFire,
     'autoAssist': autoAssist,
+    'hasSeenTutorial': hasSeenTutorial,
     'completedRuns': completedRuns,
     'totalScore': totalScore,
     'totalKills': totalKills,
@@ -163,6 +166,9 @@ class GameSaveData {
       controlScheme: controlScheme,
       autoFire: _readBool(decoded, 'autoFire'),
       autoAssist: _readBool(decoded, 'autoAssist'),
+      hasSeenTutorial: decoded.containsKey('hasSeenTutorial')
+          ? _readBool(decoded, 'hasSeenTutorial')
+          : false,
       completedRuns: _readNonNegativeInt(decoded, 'completedRuns'),
       totalScore: _readNonNegativeInt(decoded, 'totalScore'),
       totalKills: _readNonNegativeInt(decoded, 'totalKills'),

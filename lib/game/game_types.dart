@@ -1,10 +1,14 @@
 import 'dart:ui';
 
-enum GameStatus { idle, playing, paused, gameover }
+enum GameStatus { idle, playing, paused, gameover, tutorial, choosingPerk }
 
 enum EnemyKind { fighter, dasher, bomber, sniper, swarmer, boss }
 
 enum PowerUpType { heal, rapid, nova, shield }
+
+enum RunMissionType { defeatEnemies, reachWave, survive }
+
+enum RunPerkType { reinforcedHull, rapidTrigger, thrusterDrive, novaCircuit }
 
 enum SectorType { nebula, plasmaStorm, cyberMinefield }
 

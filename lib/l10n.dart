@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'game/game_types.dart';
+
 enum AppLanguage {
   english('en', 'EN', 'English'),
   thai('th', 'TH', 'ไทย');
@@ -77,6 +79,61 @@ class AppStrings {
   String get idleHint => isThai
       ? 'เลือกรูปแบบการควบคุมมือถือในเมนูตั้งค่า • อัปเกรดยานในโรงเก็บ'
       : 'Choose a mobile control scheme in Settings • Upgrade the ship in Hangar';
+  String get runMission => isThai ? 'ภารกิจรอบนี้' : 'RUN MISSION';
+  String missionCompleted(int reward) => isThai
+      ? 'ภารกิจสำเร็จ! +$reward ประกาย'
+      : 'MISSION COMPLETE! +$reward SPARKS';
+  String missionSparkReward(int reward) =>
+      isThai ? '+$reward ประกาย' : '+$reward SPARKS';
+  String missionName(RunMissionType type) => switch (type) {
+    RunMissionType.defeatEnemies => isThai ? 'กำจัดศัตรู' : 'Defeat enemies',
+    RunMissionType.reachWave => isThai ? 'ไปให้ถึงเวฟ' : 'Reach wave',
+    RunMissionType.survive =>
+      isThai ? 'เอาตัวรอด (วินาที)' : 'Survive (seconds)',
+  };
+  String missionProgress(RunMissionType type, int progress, int target) =>
+      '${missionName(type)}: $progress / $target';
+  String get choosePerk => isThai ? 'เลือก Perk' : 'CHOOSE A PERK';
+  String get perkPrompt => isThai
+      ? 'ผ่านเวฟสำคัญแล้ว เลือกความสามารถสำหรับรอบนี้'
+      : 'Milestone reached. Choose a perk for this run.';
+  String get activePerks => isThai ? 'Perk ที่ได้รับ' : 'RUN PERKS';
+  String perkName(RunPerkType type) => switch (type) {
+    RunPerkType.reinforcedHull => isThai ? 'เกราะเสริม' : 'Reinforced Hull',
+    RunPerkType.rapidTrigger => isThai ? 'ไกปืนไว' : 'Rapid Trigger',
+    RunPerkType.thrusterDrive => isThai ? 'เครื่องขับดัน' : 'Thruster Drive',
+    RunPerkType.novaCircuit => isThai ? 'วงจรโนวา' : 'Nova Circuit',
+  };
+  String perkDescription(RunPerkType type) => switch (type) {
+    RunPerkType.reinforcedHull =>
+      isThai
+          ? 'เพิ่มพลังชีวิตสูงสุดและฟื้นฟู 1 หน่วย'
+          : '+1 max hull and restore 1 HP',
+    RunPerkType.rapidTrigger =>
+      isThai ? 'ลดเวลาหน่วงการยิง 15%' : 'Reduce fire cooldown by 15%',
+    RunPerkType.thrusterDrive =>
+      isThai ? 'เพิ่มแรงเร่งเคลื่อนที่ 20%' : 'Move 20% faster',
+    RunPerkType.novaCircuit =>
+      isThai
+          ? 'สะสมพลังโนวาจากการกำจัดเพิ่ม 25%'
+          : 'Gain 25% more Nova charge from kills',
+  };
+  String get tutorialTitle => isThai ? 'วิธีควบคุมยาน' : 'HOW TO PILOT';
+  String get tutorialMovement => isThai
+      ? 'เคลื่อนที่: W A S D หรือปุ่มลูกศร'
+      : 'Move: W A S D or the arrow keys';
+  String get tutorialAim => isThai
+      ? 'เล็ง: เมาส์ • คลิกค้างเพื่อยิง'
+      : 'Aim with the mouse • Hold click to fire';
+  String get tutorialDash => isThai ? 'Shift: พุ่งหลบ' : 'Shift: dash to dodge';
+  String get tutorialNova => isThai
+      ? 'Space: ใช้ Nova เมื่อชาร์จเต็ม'
+      : 'Space: unleash Nova when fully charged';
+  String get tutorialTouch => isThai
+      ? 'มือถือ: ปรับรูปแบบควบคุมได้ในการตั้งค่า'
+      : 'Mobile: choose a control scheme in Settings';
+  String get tutorialStart =>
+      isThai ? 'เข้าใจแล้ว เริ่มเล่น' : 'GOT IT — START';
   String get record => isThai ? 'สถิติ' : 'RECORD';
   String get localRecords => isThai ? 'สถิติของฉัน' : 'MY RECORDS';
   String get topScores => isThai ? 'คะแนนสูงสุด' : 'TOP SCORES';

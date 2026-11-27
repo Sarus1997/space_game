@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/widgets.dart' show CustomPaint;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' show Icons;
+import 'package:space_game/game/game_engine.dart';
 import 'package:space_game/game/game_painter.dart';
 import 'package:space_game/game/space_game_screen.dart';
 import 'package:space_game/game/game_save_data.dart';
@@ -22,6 +25,22 @@ void main() {
     expect(find.byType(SpaceGameScreen), findsOneWidget);
   });
 
+  testWidgets('first launch shows the controls tutorial', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const SpaceGameApp());
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('LAUNCH MISSION'));
+    await tester.pump();
+
+    expect(find.text('HOW TO PILOT'), findsOneWidget);
+    await tester.tap(find.text('GOT IT — START'));
+    await tester.pump();
+    expect(find.text('RUN MISSION'), findsOneWidget);
+  });
+
   testWidgets('keyboard movement stops accelerating after key release', (
     WidgetTester tester,
   ) async {
@@ -30,6 +49,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tap(find.text('LAUNCH MISSION'));
+    await tester.pump();
+    await tester.tap(find.text('GOT IT — START'));
     await tester.pump();
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
@@ -59,6 +80,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     await tester.tap(find.text('LAUNCH MISSION'));
+    await tester.pump();
+    await tester.tap(find.text('GOT IT — START'));
     await tester.pump();
     await tester.tap(find.byIcon(Icons.settings).first);
     await tester.pump();
@@ -96,6 +119,7 @@ void main() {
       hullLevel: 2,
       controlScheme: TouchControlScheme.virtualDpad,
       autoFire: false,
+      hasSeenTutorial: true,
     );
     data.recordRun(
       GameRunRecord(
@@ -115,6 +139,7 @@ void main() {
     expect(loaded.hullLevel, 2);
     expect(loaded.controlScheme, TouchControlScheme.virtualDpad);
     expect(loaded.autoFire, isFalse);
+    expect(loaded.hasSeenTutorial, isTrue);
     expect(loaded.recentRuns.single.score, 1200);
     expect(loaded.topScores.single.kills, 18);
     expect(loaded.completedRuns, 1);
@@ -142,5 +167,96 @@ void main() {
     expect(data.recentRuns, hasLength(10));
     expect(data.recentRuns.first.score, 12);
     expect(data.recentRuns.last.score, 3);
+  });
+
+  test('saved data without a tutorial flag remains compatible', () {
+    final oldData = GameSaveData().toJson()..remove('hasSeenTutorial');
+
+    expect(GameSaveData.decode(jsonEncode(oldData)).hasSeenTutorial, isFalse);
+  });
+
+  test('survival mission grants its reward once', () {
+    final engine = GameEngine()..resize(const Size(800, 600));
+    engine.startGame();
+    engine
+      ..missionType = RunMissionType.survive
+      ..missionTarget = 1
+      ..missionReward = 17;
+
+    for (var i = 0; i < 12; i++) {
+      engine.update(0.1, GameInput());
+    }
+
+    expect(engine.missionCompleted, isTrue);
+    expect(engine.missionProgress, 1);
+    expect(engine.sparks, 17);
+    expect(engine.sparksEarnedThisRun, 17);
+  });
+
+  test('reaching a milestone completes its mission and offers a perk', () {
+    final engine = GameEngine()..resize(const Size(800, 600));
+    engine.startGame();
+    engine
+      ..wave = 2
+      ..waveKills = 15
+      ..missionType = RunMissionType.reachWave
+      ..missionTarget = 3
+      ..missionReward = 17;
+    engine.enemies.add(
+      EnemyShip(
+        kind: EnemyKind.fighter,
+        x: engine.player.x + 140,
+        y: engine.player.y - 100,
+        angle: 0,
+        radius: 16,
+        hp: 1,
+        maxHp: 1,
+        hue: GameEngine.hueBlue,
+        shootTimer: 10,
+        strafeDir: 1,
+      ),
+    );
+    engine.bullets.add(
+      Bullet(
+        x: engine.player.x + 140,
+        y: engine.player.y - 100,
+        vx: 0,
+        vy: 0,
+        radius: 3.5,
+        len: 36,
+        hue: GameEngine.hueBlue,
+        fromPlayer: true,
+        life: 1,
+      ),
+    );
+
+    engine.update(0.01, GameInput());
+
+    expect(engine.missionCompleted, isTrue);
+    expect(engine.sparks, 17);
+    expect(engine.wave, 3);
+    expect(engine.status, GameStatus.choosingPerk);
+    expect(engine.perkChoices, hasLength(3));
+
+    final chosenPerk = engine.perkChoices.first;
+    final originalMaxHp = engine.player.maxHp;
+    if (chosenPerk == RunPerkType.reinforcedHull) {
+      expect(engine.choosePerk(chosenPerk), isTrue);
+      expect(engine.player.maxHp, originalMaxHp + 1);
+    } else {
+      expect(engine.choosePerk(chosenPerk), isTrue);
+    }
+
+    expect(engine.activePerks, [chosenPerk]);
+    expect(engine.status, GameStatus.playing);
+    engine.startGame();
+    expect(engine.activePerks, isEmpty);
+    expect(engine.player.maxHp, 5);
+
+    engine
+      ..status = GameStatus.choosingPerk
+      ..perkChoices.add(RunPerkType.reinforcedHull);
+    expect(engine.choosePerk(RunPerkType.reinforcedHull), isTrue);
+    expect(engine.player.maxHp, 6);
   });
 }

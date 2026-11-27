@@ -41,6 +41,7 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
   bool _mouseDown = false;
   bool _saveLoaded = false;
   bool _runRecorded = false;
+  bool _missionRewardSaved = false;
   Object? _loadError;
 
   @override
@@ -132,6 +133,10 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
 
     final prevStatus = _engine.status;
     _engine.update(dt, _input);
+    if (_engine.missionCompleted && !_missionRewardSaved) {
+      _missionRewardSaved = true;
+      _saveProgress();
+    }
     if (prevStatus != GameStatus.gameover &&
         _engine.status == GameStatus.gameover) {
       _recordCompletedRun();
@@ -300,8 +305,25 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
     _clearInputs();
     setState(() {
       _runRecorded = false;
-      _engine.startGame();
+      _missionRewardSaved = false;
+      _engine.startGame(showTutorial: !_saveData.hasSeenTutorial);
       _stats = _engine.getStats();
+    });
+  }
+
+  void _dismissTutorial() {
+    _saveData.hasSeenTutorial = true;
+    setState(() {
+      _engine.status = GameStatus.playing;
+    });
+    _saveProgress();
+  }
+
+  void _choosePerk(RunPerkType perk) {
+    if (!_engine.choosePerk(perk)) return;
+    setState(() {
+      _stats = _engine.getStats();
+      _repaintTick++;
     });
   }
 
@@ -507,6 +529,8 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
                   onOpenSettings: _openSettings,
                   onOpenHangar: _openHangar,
                   onOpenRecords: _openRecords,
+                  onChoosePerk: _choosePerk,
+                  onDismissTutorial: _dismissTutorial,
                 ),
               ],
             );

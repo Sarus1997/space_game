@@ -18,6 +18,8 @@ class GameHUD extends StatelessWidget {
   final VoidCallback onOpenSettings;
   final VoidCallback onOpenHangar;
   final VoidCallback onOpenRecords;
+  final ValueChanged<RunPerkType> onChoosePerk;
+  final VoidCallback onDismissTutorial;
 
   const GameHUD({
     super.key,
@@ -33,6 +35,8 @@ class GameHUD extends StatelessWidget {
     required this.onOpenSettings,
     required this.onOpenHangar,
     required this.onOpenRecords,
+    required this.onChoosePerk,
+    required this.onDismissTutorial,
   });
 
   @override
@@ -233,6 +237,73 @@ class GameHUD extends StatelessWidget {
               ),
             ),
 
+          if (status == GameStatus.playing)
+            Positioned(
+              top: hasBoss ? 132 : 94,
+              left: 12,
+              child: Container(
+                width: 220,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xAD080D1A),
+                  borderRadius: BorderRadius.circular(9),
+                  border: Border.all(color: const Color(0x7360A5FA)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      l10n.runMission,
+                      style: const TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF60A5FA),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      l10n.missionProgress(
+                        engine.missionType,
+                        engine.missionProgress,
+                        engine.missionTarget,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10, color: Colors.white),
+                    ),
+                    const SizedBox(height: 5),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        minHeight: 4,
+                        value: engine.missionProgress / engine.missionTarget,
+                        backgroundColor: Colors.white12,
+                        valueColor: const AlwaysStoppedAnimation(
+                          Color(0xFFFBBF24),
+                        ),
+                      ),
+                    ),
+                    if (engine.activePerks.isNotEmpty) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        '${l10n.activePerks}: ${engine.activePerks.toSet().map((perk) => '${l10n.perkName(perk)} x${engine.perkLevel(perk)}').join(', ')}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 8,
+                          color: Color(0xFF34D399),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+
           // On-Screen Action Buttons (DASH & NOVA)
           if (status == GameStatus.playing)
             Positioned(
@@ -362,6 +433,67 @@ class GameHUD extends StatelessWidget {
   }
 
   Widget _buildModalContent(AppStrings l10n) {
+    if (status == GameStatus.tutorial) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Text(
+              l10n.tutorialTitle,
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF60A5FA),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(l10n.tutorialMovement, style: const TextStyle(height: 1.5)),
+          Text(l10n.tutorialAim, style: const TextStyle(height: 1.5)),
+          Text(l10n.tutorialDash, style: const TextStyle(height: 1.5)),
+          Text(l10n.tutorialNova, style: const TextStyle(height: 1.5)),
+          Text(l10n.tutorialTouch, style: const TextStyle(height: 1.5)),
+          const SizedBox(height: 18),
+          Center(
+            child: _PrimaryBtn(
+              label: l10n.tutorialStart,
+              onTap: onDismissTutorial,
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (status == GameStatus.choosingPerk) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            l10n.choosePerk,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFFFBBF24),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            l10n.perkPrompt,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, color: Colors.white70),
+          ),
+          const SizedBox(height: 14),
+          for (final perk in engine.perkChoices)
+            _PerkChoiceTile(
+              title: l10n.perkName(perk),
+              description: l10n.perkDescription(perk),
+              onTap: () => onChoosePerk(perk),
+            ),
+        ],
+      );
+    }
+
     if (status == GameStatus.idle) {
       return Column(
         mainAxisSize: MainAxisSize.min,
@@ -1098,6 +1230,56 @@ class _UpgradeTile extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PerkChoiceTile extends StatelessWidget {
+  final String title;
+  final String description;
+  final VoidCallback onTap;
+
+  const _PerkChoiceTile({
+    required this.title,
+    required this.description,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 8),
+      decoration: BoxDecoration(
+        color: const Color(0x443B82F6),
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(color: const Color(0x9960A5FA)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFFBBF24),
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                description,
+                style: const TextStyle(fontSize: 11, color: Colors.white70),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
