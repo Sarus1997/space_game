@@ -1,5 +1,8 @@
+import 'package:flutter/widgets.dart' show CustomPaint;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' show Icons;
+import 'package:space_game/game/game_painter.dart';
 import 'package:space_game/game/space_game_screen.dart';
 import 'package:space_game/game/game_save_data.dart';
 import 'package:space_game/game/game_types.dart';
@@ -17,6 +20,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.byType(SpaceGameScreen), findsOneWidget);
+  });
+
+  testWidgets('keyboard movement stops accelerating after key release', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const SpaceGameApp());
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('LAUNCH MISSION'));
+    await tester.pump();
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+    for (var i = 0; i < 80; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    final customPaint = tester.widget<CustomPaint>(
+      find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter is GamePainter,
+      ),
+    );
+    final engine = (customPaint.painter as GamePainter).engine;
+    expect(engine.player.x, lessThan(engine.width - engine.player.radius - 1));
   });
 
   testWidgets('changing the language to Thai keeps settings dialog localized', (

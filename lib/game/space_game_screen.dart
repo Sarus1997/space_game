@@ -119,6 +119,9 @@ class _SpaceGameScreenState extends State<SpaceGameScreen>
     } else if (kx != 0 || ky != 0) {
       _input.moveX = kx;
       _input.moveY = ky;
+    } else {
+      _input.moveX = 0;
+      _input.moveY = 0;
     }
 
     _input.firing =
